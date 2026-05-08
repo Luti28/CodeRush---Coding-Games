@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="CodeRush — Multiplayer coding typing game. Race, debug, and code with friends!">
+    <title>CodeRush — Multiplayer Coding Game</title>
+    <link rel="stylesheet" href="css/style.css">
+    <script src="https://cdn.socket.io/4.7.4/socket.io.min.js"></script>
+</head>
+<body>
+
+<!-- Toast Notification -->
+<div id="toast"></div>
+
+<!-- ============================================================
+     SCREEN: LOGIN (Guest Mode)
+     ============================================================ -->
+<section id="screen-login" class="screen active">
+    <div class="stripe-deco"></div>
+    <div class="auth-box">
+        <span class="brand">Code<span>Rush</span></span>
+        <p class="subtitle">Multiplayer Coding Game</p>
+        <div class="form-group">
+            <label>Username</label>
+            <input type="text" id="login-username" placeholder="Masukkan nama kamu" maxlength="20" autocomplete="off">
+        </div>
+        <button class="btn btn-red" id="btn-enter" onclick="Auth.enterAsGuest()">MASUK</button>
+        <p class="guest-note">🎮 Mode tamu — langsung main tanpa registrasi</p>
+    </div>
+</section>
+
+<!-- ============================================================
+     SCREEN: HOME PAGE
+     ============================================================ -->
+<section id="screen-home" class="screen">
+    <!-- Diagonal stripe decoration (top-left corner) -->
+    <div class="home-stripes">
+        <div class="home-stripe home-stripe-1"></div>
+        <div class="home-stripe home-stripe-2"></div>
+    </div>
+
+    <div class="home-content">
+        <!-- Logo / Branding -->
+        <div class="home-logo">
+            <span class="brand home-brand">Code<span>Rush</span></span>
+        </div>
+
+        <!-- Buttons -->
+        <div class="home-buttons">
+            <button class="btn btn-home-play" onclick="showScreen('menu')">
+                <span class="home-btn-text">Play</span>
+            </button>
+            <button class="btn btn-home-lb" onclick="showScreen('leaderboard'); Leaderboard.load('typeracer');">
+                <span class="home-btn-text">Leaderboard</span>
+            </button>
+        </div>
+    </div>
+
+    <!-- Bottom bar with info icon -->
+    <div class="home-bottom">
+        <button class="home-icon-btn" onclick="showScreen('about')" title="About">
+            <span>ⓘ</span>
+        </button>
+    </div>
+</section>
+
+<!-- ============================================================
+     SCREEN: MAIN MENU
+     ============================================================ -->
+<section id="screen-menu" class="screen">
+    <div class="stripe-deco"></div>
+    <div class="user-badge">
+        👤 <span id="user-display-name"></span>
+        <button onclick="Auth.logout()">Logout</button>
+    </div>
+    <span class="brand">Code<span>Rush</span></span>
+    <p class="menu-subtitle">Pilih mode permainan</p>
+    <div class="mode-cards">
+        <div class="mode-card" onclick="Lobby.showModeSetup('typeracer')">
+            <div class="mode-icon">🏎️</div>
+            <h3>TYPERACER</h3>
+            <p>Balapan mengetik kode! 2-4 pemain berlomba mengetik snippet yang sama.</p>
+            <span class="mode-tag">2-4 Players</span>
+        </div>
+        <div class="mode-card" onclick="Lobby.showModeSetup('find_the_bug')">
+            <div class="mode-icon">🐛</div>
+            <h3>FIND THE BUG</h3>
+            <p>Temukan dan perbaiki bug dalam kode! Siapa paling cepat melewati 5 stage?</p>
+            <span class="mode-tag">2-4 Players</span>
+        </div>
+        <div class="mode-card" onclick="Lobby.showModeSetup('write_code')">
+            <div class="mode-icon">⌨️</div>
+            <h3>WRITE YOUR CODE</h3>
+            <p>Tulis solusi kode untuk tantangan! Kode dieksekusi dan dinilai secara otomatis.</p>
+            <span class="mode-tag">1v1</span>
+        </div>
+    </div>
+    <div class="menu-bottom-actions">
+        <button class="btn btn-outline btn-sm" onclick="showScreen('home')">← Kembali</button>
+    </div>
+</section>
+
+<!-- ============================================================
+     SCREEN: MODE SETUP (Create/Join Room)
+     ============================================================ -->
+<section id="screen-mode-setup" class="screen">
+    <div class="stripe-deco"></div>
+    <div class="setup-container">
+        <h2 id="setup-mode-title">MODE</h2>
+        <div class="setup-options">
+            <div class="setup-card" id="setup-create">
+                <h3>🎮 Buat Room</h3>
+                <p>Buat room baru dan undang teman</p>
+                <div class="setup-extra" id="setup-extra-options"></div>
+                <button class="btn btn-red" onclick="Lobby.createRoom()">BUAT ROOM</button>
+            </div>
+            <div class="setup-card" id="setup-join">
+                <h3>🔗 Gabung Room</h3>
+                <p>Masukkan kode room untuk bergabung</p>
+                <div class="form-group">
+                    <input type="text" id="join-room-code" placeholder="Kode Room (6 karakter)" maxlength="6" style="text-transform:uppercase;text-align:center;font-size:1.5rem;letter-spacing:4px;">
+                </div>
+                <button class="btn btn-red" onclick="Lobby.joinRoom()">GABUNG</button>
+            </div>
+        </div>
+        <button class="btn btn-outline btn-sm" onclick="showScreen('menu')" style="max-width:200px;margin-top:20px;">← Kembali</button>
+    </div>
+</section>
+
+<!-- ============================================================
+     SCREEN: LOBBY
+     ============================================================ -->
+<section id="screen-lobby" class="screen">
+    <div class="stripe-deco"></div>
+    <div class="lobby-container">
+        <div class="lobby-header">
+            <h2>LOBBY</h2>
+            <div class="room-code-display">
+                Room: <span id="lobby-room-code">------</span>
+                <button class="btn-copy" onclick="Lobby.copyRoomCode()" title="Salin kode">📋</button>
+            </div>
+            <div class="room-mode-badge" id="lobby-mode-badge">TYPERACER</div>
+        </div>
+        <div class="lobby-players" id="lobby-players">
+            <!-- Player cards di-render via JS -->
+        </div>
+        <div class="lobby-actions">
+            <button class="btn btn-outline" id="btn-ready" onclick="Lobby.toggleReady()">✅ READY</button>
+            <button class="btn btn-red" id="btn-start" onclick="Lobby.startGame()" style="display:none;">🚀 START GAME</button>
+        </div>
+        <button class="btn btn-outline btn-sm" onclick="Lobby.leaveRoom()" style="max-width:200px;margin-top:12px;">← Keluar Room</button>
+    </div>
+</section>
+
+<!-- ============================================================
+     SCREEN: COUNTDOWN
+     ============================================================ -->
+<section id="screen-countdown" class="screen">
+    <div class="countdown-display">
+        <span id="countdown-number">3</span>
+    </div>
+</section>
+
+<!-- ============================================================
+     SCREEN: TYPERACER GAME
+     ============================================================ -->
+<section id="screen-typeracer" class="screen">
+    <div class="game-header">
+        <span class="game-mode-label">🏎️ TYPERACER</span>
+        <div class="game-timer" id="typeracer-timer">⏱ 60s</div>
+    </div>
+    <div class="race-track" id="race-track">
+        <!-- Race lanes di-render via JS -->
+    </div>
+    <div class="game-hud" id="typeracer-hud">
+        <div class="hud-stat"><div class="val red" id="tr-score">0</div><div class="lbl">Skor</div></div>
+        <div class="hud-stat"><div class="val" id="tr-wpm">0</div><div class="lbl">WPM</div></div>
+        <div class="hud-stat"><div class="val" id="tr-accuracy">100%</div><div class="lbl">Akurasi</div></div>
+        <div class="hud-stat"><div class="val" id="tr-streak">0</div><div class="lbl">Streak</div></div>
+    </div>
+    <div class="code-display" id="typeracer-code-display"></div>
+    <textarea class="input-area" id="typeracer-input" placeholder="Mulai mengetik di sini..." autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"></textarea>
+</section>
+
+<!-- ============================================================
+     SCREEN: FIND THE BUG GAME
+     ============================================================ -->
+<section id="screen-findbug" class="screen">
+    <div class="game-header">
+        <span class="game-mode-label">🐛 FIND THE BUG</span>
+        <div class="game-timer" id="findbug-timer">⏱ 10:00</div>
+        <div class="stage-indicator" id="findbug-stage">Stage 1/5</div>
+    </div>
+    <div class="findbug-layout">
+        <div class="findbug-main">
+            <div class="findbug-code-container" id="findbug-code">
+                <!-- Kode buggy di-render via JS -->
+            </div>
+            <div class="findbug-fix-area">
+                <label>Perbaikan untuk baris yang dipilih:</label>
+                <input type="text" id="findbug-fix-input" placeholder="Ketik perbaikan di sini..." class="fix-input">
+                <div class="findbug-actions">
+                    <button class="btn btn-red" onclick="FindBug.submitFix()">Submit Fix</button>
+                    <button class="btn btn-outline btn-sm" onclick="FindBug.useHint()">🔍 Hint</button>
+                    <button class="btn btn-outline btn-sm" onclick="FindBug.skipStage()">⏭ Skip</button>
+                    <button class="btn btn-outline btn-sm" onclick="FindBug.surrender()">🏳 Menyerah</button>
+                </div>
+                <div class="findbug-feedback" id="findbug-feedback"></div>
+            </div>
+        </div>
+        <div class="findbug-sidebar">
+            <h4>Pemain</h4>
+            <div id="findbug-players-sidebar">
+                <!-- Player progress di-render via JS -->
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- ============================================================
+     SCREEN: WRITE YOUR CODE GAME
+     ============================================================ -->
+<section id="screen-writecode" class="screen">
+    <div class="game-header">
+        <span class="game-mode-label">⌨️ WRITE YOUR CODE</span>
+        <div class="game-timer" id="writecode-timer">⏱ 60s</div>
+    </div>
+    <div class="writecode-layout">
+        <div class="writecode-challenge">
+            <h3 id="writecode-title">Challenge Title</h3>
+            <p id="writecode-description">Description here...</p>
+            <div class="writecode-lang-badge" id="writecode-lang">JavaScript</div>
+        </div>
+        <div class="writecode-editor-area">
+            <div class="editor-header">
+                <span>Editor</span>
+                <button class="btn btn-red btn-sm" id="btn-submit-code" onclick="WriteCode.submitCode()">▶ Submit & Run</button>
+            </div>
+            <textarea class="code-editor" id="writecode-editor" spellcheck="false" autocomplete="off" autocorrect="off" autocapitalize="off"></textarea>
+        </div>
+        <div class="writecode-results" id="writecode-results" style="display:none;">
+            <h4>Test Results</h4>
+            <div id="writecode-test-list"></div>
+        </div>
+    </div>
+</section>
+
+<!-- ============================================================
+     SCREEN: RESULTS
+     ============================================================ -->
+<section id="screen-results" class="screen">
+    <div class="results-container">
+        <h1 class="results-title">GAME OVER</h1>
+        <div class="results-mode" id="results-mode-label"></div>
+        <div class="results-ranking" id="results-ranking">
+            <!-- Rankings di-render via JS -->
+        </div>
+        <div class="results-actions">
+            <button class="btn btn-red" onclick="Lobby.playAgain()">↺ MAIN LAGI</button>
+            <button class="btn btn-outline" onclick="showScreen('home')">⌂ HOME</button>
+        </div>
+    </div>
+</section>
+
+<!-- ============================================================
+     SCREEN: LEADERBOARD
+     ============================================================ -->
+<section id="screen-leaderboard" class="screen">
+    <div class="leaderboard-container">
+        <h1>🏆 Leaderboard</h1>
+        <div class="lb-tabs">
+            <button class="lb-tab active" onclick="Leaderboard.load('typeracer')">Typeracer</button>
+            <button class="lb-tab" onclick="Leaderboard.load('find_the_bug')">Find Bug</button>
+            <button class="lb-tab" onclick="Leaderboard.load('write_code')">Write Code</button>
+        </div>
+        <table class="lb-table">
+            <thead><tr><th>#</th><th>Player</th><th>Score</th><th>WPM</th><th>Accuracy</th></tr></thead>
+            <tbody id="lb-body"><tr><td colspan="5" class="lb-empty">Memuat data...</td></tr></tbody>
+        </table>
+        <button class="btn btn-outline" onclick="showScreen('home')" style="max-width:200px;margin-top:24px;">← Kembali</button>
+    </div>
+</section>
+
+<!-- ============================================================
+     SCREEN: ABOUT
+     ============================================================ -->
+<section id="screen-about" class="screen">
+    <div class="about-box">
+        <h2>About CodeRush</h2>
+        <p>CodeRush adalah platform game multiplayer berbasis web untuk melatih kemampuan coding. Berlomba mengetik kode, temukan bug, dan tulis solusi bersama teman!</p>
+        <p><strong>3 Mode Permainan:</strong></p>
+        <ul>
+            <li>🏎️ <strong>Typeracer</strong> — Balapan mengetik kode</li>
+            <li>🐛 <strong>Find the Bug</strong> — Cari dan perbaiki bug</li>
+            <li>⌨️ <strong>Write Your Code</strong> — Tulis kode dan eksekusi</li>
+        </ul>
+        <hr>
+        <p class="about-credits"><strong>Kelompok 2 — Teknik Informatika</strong><br>
+        Fauziyyah Mulki Hanifah (2442002) &bull; Kayla Aliyah Salma (2442039) &bull; Kinan Pramatya (2442043) &bull; Aulia Lutfyan (2442057)</p>
+        <button class="btn btn-outline" onclick="showScreen('home')" style="margin-top:16px;">← Kembali</button>
+    </div>
+</section>
+
+<!-- ============================================================
+     Scripts
+     ============================================================ -->
+<script src="js/api.js"></script>
+<script src="js/socket.js"></script>
+<script src="js/auth.js"></script>
+<script src="js/lobby.js"></script>
+<script src="js/typeracer.js"></script>
+<script src="js/findBug.js"></script>
+<script src="js/writeCode.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
